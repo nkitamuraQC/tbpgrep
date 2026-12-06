@@ -5,8 +5,8 @@ import spglib
 
 class TBModel:
     """
-    タイトバインディングモデル（Wannier90/pythtb/respack形式）をラップし、
-    格子・軌道・バンド情報や対称k点経路などの生成・管理を行うクラス。
+    Wrap tight-binding models (Wannier90/pythtb/respack formats) and manage
+    lattice, orbital, band, and symmetry-related k-point path information.
     """
 
     def __init__(
@@ -25,19 +25,19 @@ class TBModel:
         Parameters
         ----------
         wannier_path : str, optional
-            wannier90出力ディレクトリのパス
+            Path to the Wannier90 output directory.
         wannier_prefix : str, optional
-            wannier90ファイルのプレフィックス
+            Prefix of the Wannier90 files.
         wannier_plot : str, optional
-            wannier90 plotファイル名
+            Name of the Wannier90 plot file.
         nk : list, optional
-            k点分割数（デフォルト: [4,1,1]）
+            Number of k-point divisions (default: [4, 1, 1]).
         site_species : list, optional
-            サイト種別リスト
+            List of site species.
         site_nlm : list, optional
-            サイトごとの軌道情報
+            Orbital information for each site.
         pythtb_obj : tb_model, optional
-            既存のpythtbオブジェクト
+            Existing pythtb object.
         """
         self.path = wannier_path
         self.prefix = wannier_prefix
@@ -83,11 +83,11 @@ class TBModel:
 
     def gen_pythtb(self, k=None):
         """
-        pythtbオブジェクトを生成し、格子・軌道・k点・バンド情報を初期化する。
+        Create the pythtb object and initialize lattice, orbital, k-point, and band data.
         Returns
         -------
         eval : ndarray
-            バンドエネルギー配列
+            Array of band energies.
         """
         if self.pythtb_obj is None:
             self.pythtb_obj = w90(self.path, self.prefix).model()
@@ -100,7 +100,8 @@ class TBModel:
 
     def _fill_corners(self):
         """
-        原点[0,0,0]が存在する場合、格子ベクトル平行移動分のコーナー座標もself.posに追加する。
+        If the origin [0, 0, 0] is present, add corner coordinates translated by
+        lattice vectors to self.pos.
         """
         pos_arr = np.zeros((3))
         flag = False
@@ -120,7 +121,8 @@ class TBModel:
 
     def get_sym_kpts(self):
         """
-        seekpathを用いて対称k点経路・座標を計算し、self.path, self.path_coord等に格納する。
+        Use seekpath to calculate the symmetry k-point path and coordinates,
+        and store them in self.path, self.path_coord, and related attributes.
         """
         cell = self.cell
         pos = self.pos
@@ -146,18 +148,19 @@ class TBModel:
 
     def _get_uniform_kpts(self):
         """
-        一様k点メッシュをpythtbから取得しself.kptsに格納する。
+        Get the uniform k-point mesh from pythtb and store it in self.kpts.
         """
         self.kpts = self.pythtb_obj.k_uniform_mesh(self.nk)
         return
 
     def _get_bands(self, k=None):
         """
-        全k点でバンド計算を行い、固有ベクトル（波動関数）をself.Umatに格納する。
+        Calculate bands at all k-points and store the eigenvectors (wavefunctions)
+        in self.Umat.
         Returns
         -------
         eval : ndarray
-            バンドエネルギー配列
+            Array of band energies.
         """
         if k is not None:
             self.kpts = [k]

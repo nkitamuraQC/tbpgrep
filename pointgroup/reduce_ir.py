@@ -10,7 +10,7 @@ class GetIR:
     def __init__(self, getc: GetCharacter):
         self.getc = getc
         self.pg = point_group_map[getc.pg]
-        self.ir_ch_all = point_group[self.pg]  ## 点群
+        self.ir_ch_all = point_group[self.pg]  ## Point group
         self.ir_ch = None
         self.h = 0
 

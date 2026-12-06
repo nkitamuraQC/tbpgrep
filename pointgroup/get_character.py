@@ -15,9 +15,11 @@ from .pglib import find_operation_type
 
 class GetCharacter:
     """
-    Tight-bindingモデルから点群・空間群のキャラクター（指標）を計算するためのユーティリティクラス。
-    spglibによる対称操作取得、軌道・サイトごとのアンプリチュード取得、
-    およびキャラクター計算のための補助関数を提供する。
+    Utilities for calculating point- and space-group characters
+    (representation traces) from a tight-binding model.
+
+    Provides helpers to retrieve symmetry operations with spglib, obtain
+    orbital and site amplitudes, and calculate characters.
     """
 
     def __init__(self, tbmodel: TBModel):
@@ -25,7 +27,7 @@ class GetCharacter:
         Parameters
         ----------
         tbmodel : TBModel
-            タイトバインディングモデルのインスタンス。
+            Tight-binding model instance.
         """
         self.tbmodel = tbmodel
         self.spg = None
@@ -45,7 +47,7 @@ class GetCharacter:
 
     def _gen_space_group(self):
         """
-        spglibを用いて空間群（international symbol）を取得し、self.spgに格納する。
+        Get the space group (international symbol) with spglib and store it in self.spg.
         """
         cell = (self.tbmodel.cell, self.tbmodel.pos, self.tbmodel.site_species)
         if self.dataset is None:
@@ -55,7 +57,7 @@ class GetCharacter:
 
     def _gen_point_group(self):
         """
-        spglibを用いて点群（point group symbol）を取得し、self.pgに格納する。
+        Get the point group (point-group symbol) with spglib and store it in self.pg.
         """
         cell = (self.tbmodel.cell, self.tbmodel.pos, self.tbmodel.site_species)
         if self.dataset is None:
@@ -65,8 +67,8 @@ class GetCharacter:
 
     def _get_symm_ops(self):
         """
-        spglibを用いて全対称操作（回転・並進）を取得し、
-        O(3)回転行列へ変換してself.rot_o3に格納する。
+        Get all symmetry operations (rotations and translations) with spglib,
+        convert the rotations to O(3) matrices, and store them in self.rot_o3.
         """
         cell = (self.tbmodel.cell, self.tbmodel.pos, np.array(self.site_species))
         self.symm_ops = spglib.spglib.get_symmetry(cell)
@@ -81,20 +83,21 @@ class GetCharacter:
 
     def _get_site_amps(self, kidx, orb_idx):
         """
-        指定したk点・バンドのサイトごとのアンプリチュード（波動関数成分）を取得する。
-        原点サイトの場合は格子ベクトル平行移動分も登録する。
+        Get the site amplitudes (wavefunction components) for the specified
+        k-point and band. For a site at the origin, also register its
+        lattice-vector translations.
 
         Parameters
         ----------
         kidx : int
-            k点インデックス
+            K-point index.
         orb_idx : int
-            バンド（軌道）インデックス
+            Band (orbital) index.
 
         Returns
         -------
         site_amps : dict
-            {(x, y, z): amp} の辞書
+            Dictionary mapping (x, y, z) coordinates to amplitudes.
         """
         site_amps = {}
         umat = self.Umat[:, kidx, orb_idx]  # nsite
@@ -113,14 +116,14 @@ class GetCharacter:
             #     site_amps[(x, y, z)] = umat[i]
             #     x, y, z = current_pos+self.tbcell[0]+self.tbcell[1]
             #     site_amps[(x, y, z)] = umat[i]
-            #     # 3つの格子ベクトルの和
+            #     # Sum of three lattice vectors.
             #     x, y, z = current_pos + self.tbcell[0] + self.tbcell[1]
             #     site_amps[(x, y, z)] = umat[i]
             #     x, y, z = current_pos + self.tbcell[0] + self.tbcell[2]
             #     site_amps[(x, y, z)] = umat[i]
             #     x, y, z = current_pos + self.tbcell[1] + self.tbcell[2]
             #     site_amps[(x, y, z)] = umat[i]
-            #     # 3つの格子ベクトルの和（1行が長くなるのを回避）
+            #     # Sum of three lattice vectors, split across lines for readability.
             #     vec = self.tbcell[0] + self.tbcell[1] + self.tbcell[2]
             #     x, y, z = current_pos + vec
             #     site_amps[(x, y, z)] = umat[i]
@@ -128,35 +131,35 @@ class GetCharacter:
 
     def _get_grid_amps(self, kidx, orb_idx):
         """
-        グリッド上のアンプリチュード（波動関数成分）を取得する（未実装）。
+        Get grid amplitudes (wavefunction components) (not implemented).
         """
         raise NotImplementedError
 
     def get_ch_occnum_vector(self):
         """
-        キャラクターの占有数ベクトルを返す（未実装）。
+        Return the character occupation-number vector (not implemented).
         """
         raise NotImplementedError
 
     def get_character(self, kidx=0, orb_idx=0, op_idx=0, mode="site"):
         """
-        指定したk点・バンド・対称操作に対するキャラクター（指標）を計算する。
+        Calculate the character for the specified k-point, band, and symmetry operation.
 
         Parameters
         ----------
         kidx : int
-            k点インデックス
+            K-point index.
         orb_idx : int
-            バンド（軌道）インデックス
+            Band (orbital) index.
         symm_idx : int
-            対称操作インデックス
+            Symmetry-operation index.
         mode : str
-            'site'または'grid'（デフォルト: 'site'）
+            'site' or 'grid' (default: 'site').
 
         Returns
         -------
         character : float or complex
-            キャラクター値
+            Character value.
         """
         self._gen_point_group()
         self._gen_space_group()

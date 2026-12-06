@@ -16,10 +16,10 @@ def get_logger(
 ) -> logging.Logger:
     logger = logging.getLogger(name)
     logger.setLevel(level)
-    logger.propagate = False  # 同じメッセージが複数回出力されるのを防ぐ
+    logger.propagate = False  # Prevent the same message from being logged multiple times.
 
-    if not logger.handlers:  # ハンドラがすでに設定されていなければ
-        # コンソール出力
+    if not logger.handlers:  # If no handlers have been configured yet.
+        # Console output.
         console_handler = logging.StreamHandler()
         console_handler.setLevel(level)
 
@@ -30,7 +30,7 @@ def get_logger(
         console_handler.setFormatter(formatter)
         logger.addHandler(console_handler)
 
-        # ファイル出力が必要なら
+        # Add file output if requested.
         if log_file:
             file_handler = logging.FileHandler(log_file, encoding="utf-8")
             file_handler.setLevel(level)
