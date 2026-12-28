@@ -3,7 +3,7 @@ from itertools import permutations, product
 import math
 
 def generate_all_representation_matrices(n=3):
-    """n次元の対称操作表現行列を全て生成"""
+    """Generate all n-dimensional representation matrices for symmetry operations."""
     matrices = []
     for perm in permutations(range(n)):
         for signs in product([1, -1], repeat=n):
@@ -14,145 +14,144 @@ def generate_all_representation_matrices(n=3):
     return matrices
 
 def get_rotation_axis_and_angle(matrix):
-    """回転軸と回転角を求める"""
-    # 固有値から回転角を求める
-    eigenvals = np.linalg.eigvals(matrix.astype(float))
+    """Find the rotation axis and angle."""
+    # A real eigenvector with eigenvalue 1 gives the rotation axis.
+    matrix = np.asarray(matrix, dtype=float)
+    eigenvals, eigenvecs = np.linalg.eig(matrix)
     
-    # 実固有値が1の場合、その固有ベクトルが回転軸
-    eigenvals, eigenvecs = np.linalg.eig(matrix.astype(float))
-    
-    # 固有値が1に近いものを探す
+    # Find an eigenvalue close to 1.
     axis = None
     for i, val in enumerate(eigenvals):
-        if abs(val - 1) < 1e-10:  # 実固有値が1
+        if abs(val - 1) < 1e-6:  # Real eigenvalue equal to 1.
             axis = eigenvecs[:, i].real
             break
     
     if axis is not None:
-        # 軸を正規化
+        # Normalize the axis.
         axis = axis / np.linalg.norm(axis)
         
-        # 回転角を計算
-        trace = np.trace(matrix)
-        angle = math.acos((trace - 1) / 2) * 180 / math.pi
+        cosine = np.clip((np.trace(matrix) - 1) / 2, -1.0, 1.0)
+        angle = math.degrees(math.acos(cosine))
         
         return axis, angle
     
     return None, None
 
 def get_mirror_plane_normal(matrix):
-    """鏡映面の法線ベクトルを求める"""
-    # 固有値が-1の固有ベクトルが鏡映面の法線
-    eigenvals, eigenvecs = np.linalg.eig(matrix.astype(float))
+    """Find the normal vector of the mirror plane."""
+    # The eigenvector with eigenvalue -1 is the mirror-plane normal.
+    matrix = np.asarray(matrix, dtype=float)
+    eigenvals, eigenvecs = np.linalg.eig(matrix)
     
     for i, val in enumerate(eigenvals):
-        if abs(val + 1) < 1e-10:  # 固有値が-1
+        if abs(val + 1) < 1e-6:  # Eigenvalue equal to -1.
             normal = eigenvecs[:, i].real
             return normal / np.linalg.norm(normal)
     
     return None
 
 def classify_symmetry_operation(matrix, principal_axis='z'):
-    """対称操作を分類する
+    """Classify a symmetry operation.
     
     Args:
-        matrix: 対称操作行列
-        principal_axis: 主回転軸 ('x', 'y', 'z')
+        matrix: Symmetry-operation matrix.
+        principal_axis: Principal rotation axis ('x', 'y', or 'z').
     """
+    matrix = np.asarray(matrix, dtype=float)
+    axis_names = ['x', 'y', 'z']
+    if principal_axis not in axis_names:
+        raise ValueError("principal_axis must be 'x', 'y', or 'z'.")
+    if matrix.shape != (3, 3) or not np.all(np.isfinite(matrix)):
+        raise ValueError("Expected a finite 3x3 symmetry-operation matrix.")
+
     det = np.linalg.det(matrix)
+    if (
+        not np.allclose(matrix.T @ matrix, np.eye(3), atol=1e-6, rtol=0)
+        or not np.isclose(abs(det), 1.0, atol=1e-6, rtol=0)
+    ):
+        raise ValueError("Expected a 3x3 orthogonal symmetry-operation matrix.")
+
     trace = np.trace(matrix)
+    principal_axis_idx = axis_names.index(principal_axis)
     
-    # 恒等操作
+    # Identity operation.
     if np.allclose(matrix, np.eye(3)):
         return "E", "Identity"
     
-    # 反転中心
+    # Inversion center.
     if np.allclose(matrix, -np.eye(3)):
         return "i", "Inversion center"
     
-    # 行列式が正の場合（回転操作）
+    # Positive determinant indicates a rotation.
     if det > 0:
         axis, angle = get_rotation_axis_and_angle(matrix)
         
         if axis is not None:
-            # 主軸方向を判定
+            # Determine the principal-axis direction.
             axis_abs = np.abs(axis)
             main_axis_idx = np.argmax(axis_abs)
-            prime = 0
-            if abs(axis[main_axis_idx] - 1) <= 1e-6 and main_axis_idx != principal_axis:
-                prime = 1
-            elif main_axis_idx != principal_axis:
-                prime = 2
-            axis_names = ['x', 'y', 'z']
             axis_name = axis_names[main_axis_idx]
             
-            # 回転角から操作を判定
-            if abs(angle - 180) < 1e-6:
-                # 主回転軸の場合は区別
-                if axis_name == principal_axis:
+            # Classify the operation based on its rotation angle.
+            if np.isclose(angle, 180, atol=1e-6, rtol=0):
+                # Distinguish rotations about the principal axis.
+                if main_axis_idx == principal_axis_idx:
                     return f"C2({axis_name})", f"180° rotation around principal {axis_name}-axis; {axis}"
                 else:
-                    if prime == 1:
+                    if np.isclose(axis_abs[main_axis_idx], 1, atol=1e-6, rtol=0):
                         return f"C2_1({axis_name})", f"180° rotation around {axis_name}-axis (perpendicular to principal axis) {axis}"
-                    elif prime == 2:
+                    else:
                         return f"C2_2({axis_name})", f"180° rotation around {axis_name}-axis (perpendicular to principal axis) {axis}"
-            elif abs(angle - 120) < 1e-6:
+            elif np.isclose(angle, 120, atol=1e-6, rtol=0):
                 return f"C3({axis_name})", f"120° rotation around {axis_name}-axis"
-            elif abs(angle - 90) < 1e-6:
+            elif np.isclose(angle, 90, atol=1e-6, rtol=0):
                 return f"C4({axis_name})", f"90° rotation around {axis_name}-axis"
-            elif abs(angle - 60) < 1e-6:
+            elif np.isclose(angle, 60, atol=1e-6, rtol=0):
                 return f"C6({axis_name})", f"60° rotation around {axis_name}-axis"
             else:
-                if trace == -1:
+                if np.isclose(trace, -1, atol=1e-6, rtol=0):
                     return f"C2({axis_name})", f"{angle:.1f}° rotation around {axis_name}-axis"
-                if trace == 0:
+                if np.isclose(trace, 0, atol=1e-6, rtol=0):
                     return f"C3({axis_name})", f"{angle:.1f}° rotation around {axis_name}-axis"
-                if trace == 1:
+                if np.isclose(trace, 1, atol=1e-6, rtol=0):
                     return f"C4({axis_name})", f"{angle:.1f}° rotation around {axis_name}-axis"
-                if trace == 2:
+                if np.isclose(trace, 2, atol=1e-6, rtol=0):
                     return f"C6({axis_name})", f"{angle:.1f}° rotation around {axis_name}-axis"
     
-    # 行列式が負の場合（反転を含む操作）
+    # Negative determinant indicates an operation involving inversion.
     elif det < 0:
-        # 鏡映操作の判定
-        if trace == 1:  # σ操作
+        # Classify mirror operations.
+        if np.isclose(trace, 1, atol=1e-6, rtol=0):  # Sigma operation.
             normal = get_mirror_plane_normal(matrix)
             if normal is not None:
                 normal_abs = np.abs(normal)
                 main_idx = np.argmax(normal_abs)
                 if abs(normal_abs[main_idx]) < 0.9:
                     main_idx = None
-                axis_names = ['x', 'y', 'z']
-                
-                # 主回転軸との関係で分類
-                if main_idx == 0:  # x方向が法線 → yz面
+                # Classify according to the principal axis.
+                if main_idx == 0:  # The normal is along x, so the plane is yz.
                     if principal_axis == 'x':
                         return "sigmah(yz)", "Horizontal mirror plane (yz-plane)"
                     else:
                         return "sigmav(yz)", "Vertical mirror plane (yz-plane)"
-                elif main_idx == 1:  # y方向が法線 → xz面
+                elif main_idx == 1:  # The normal is along y, so the plane is xz.
                     if principal_axis == 'y':
                         return "sigmah(xz)", "Horizontal mirror plane (xz-plane)"
                     else:
                         return "sigmav(xz)", "Vertical mirror plane (xz-plane)"
-                elif main_idx == 2:  # z方向が法線 → xy面
+                elif main_idx == 2:  # The normal is along z, so the plane is xy.
                     if principal_axis == 'z':
                         return "sigmah(xy)", "Horizontal mirror plane (xy-plane)"
                     else:
                         return "sigmav(xy)", "Vertical mirror plane (xy-plane)"
                 else:
-                    # 対角鏡映面の場合
-                    if abs(normal[0]) > 0.5 and abs(normal[1]) > 0.5:
-                        return "sigmad", "Dihedral mirror plane"
-                    else:
-                        return "sigmad", "Dihedral mirror plane"
-                    # else:
-                    #     return "sigmav", "Vertical mirror plane"
+                    # Handle diagonal mirror planes.
+                    return "sigmad", "Dihedral mirror plane"
         
-        # 回転反映操作の判定
-        elif trace == -1:  # S4操作
-            # 回転反映軸を求める
-            # axis, _ = get_rotation_axis_and_angle(-matrix)  # -matrixで回転部分を取得
+        # Classify rotation-reflection operations.
+        elif np.isclose(trace, -1, atol=1e-6, rtol=0):  # S4 operation.
+            # Find the rotation-reflection axis.
+            # axis, _ = get_rotation_axis_and_angle(-matrix)  # Extract the rotational part from -matrix.
             # if axis is not None:
             #     axis_abs = np.abs(axis)
             #     main_axis_idx = np.argmax(axis_abs)
@@ -161,24 +160,24 @@ def classify_symmetry_operation(matrix, principal_axis='z'):
             #     return f"S4({axis_name})", f"90° rotation-reflection around {axis_name}-axis"
             return "S4", "90° rotation-reflection"
             
-        elif abs(trace) < 1e-6:
+        elif np.isclose(trace, 0, atol=1e-6, rtol=0):
             return "S6", "60° rotation-reflection"
 
-        elif abs(trace + 2) < 1e-6:
+        elif np.isclose(trace, -2, atol=1e-6, rtol=0):
             return "S3", "120° rotation-reflection"
     
     # return "Unknown", "Unclassified operation"
-    raise ValueError(f"不正な表現行列を検知しました: {matrix}")
+    raise ValueError(f"Invalid representation matrix: {matrix}")
 
 def analyze_all_operations(principal_axis='z'):
-    """全ての対称操作を分析
+    """Analyze all symmetry operations.
     
     Args:
-        principal_axis: 主回転軸 ('x', 'y', 'z')
+        principal_axis: Principal rotation axis ('x', 'y', or 'z').
     """
     matrices = generate_all_representation_matrices(3)
     
-    # 操作を分類
+    # Classify the operations.
     operations = {}
     for matrix in matrices:
         op_name, description = classify_symmetry_operation(matrix, principal_axis)
@@ -186,7 +185,7 @@ def analyze_all_operations(principal_axis='z'):
             operations[op_name] = []
         operations[op_name].append((matrix, description))
     
-    # 結果を表示
+    # Display the results.
     print(f"Classification of all symmetry operations (Principal axis: {principal_axis})")
     print("=" * 70)
     
@@ -204,7 +203,7 @@ def analyze_all_operations(principal_axis='z'):
     return operations
 
 def find_operation_type(target_matrix, principal_axis='z'):
-    """特定の行列の操作タイプを判定"""
+    """Determine the operation type for a given matrix."""
     op_name, description = classify_symmetry_operation(target_matrix, principal_axis)
     # print(f"Matrix:")
     # for row in target_matrix:
@@ -214,13 +213,13 @@ def find_operation_type(target_matrix, principal_axis='z'):
     return op_name, description
 
 def compare_principal_axes():
-    """異なる主軸設定での比較"""
+    """Compare classifications using different principal axes."""
     matrices = generate_all_representation_matrices(3)
     
     print("Comparison of mirror plane classifications:")
     print("=" * 60)
     
-    # 鏡映操作のみを抽出
+    # Extract mirror operations only.
     mirror_matrices = []
     for matrix in matrices:
         if np.linalg.det(matrix) < 0 and np.trace(matrix) == 1:
@@ -239,21 +238,21 @@ def compare_principal_axes():
 
 
 if __name__ == "__main__":
-    # 主軸をz軸として分析
+    # Analyze with the z-axis as the principal axis.
     print("Analysis with z-axis as principal axis:")
     operations_z = analyze_all_operations('z')
     
-    # 鏡映面の分類比較
+    # Compare mirror-plane classifications.
     print("\n" + "="*70)
     compare_principal_axes()
     
-    # 統計情報
+    # Summary statistics.
     print("\nSummary (Principal axis: z):")
     print("=" * 30)
     for op_name, op_list in sorted(operations_z.items()):
         print(f"{op_name}: {len(op_list)} operations")
     
-    # 特定の行列の例
+    # Example classifications for specific matrices.
     print("\nExample classifications (Principal axis: z):")
     print("=" * 40)
     

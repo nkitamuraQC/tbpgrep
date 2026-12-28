@@ -7,9 +7,10 @@ import numpy as np
 
 class GetSALC:
     """
-    SALC（Symmetry Adapted Linear Combination, 対称化線形結合）を計算するためのクラス。
-    GetCharacterインスタンスから点群情報・座標・対称操作を受け取り、
-    サイトごとのSALCや重み計算を行う。
+    Calculate symmetry-adapted linear combinations (SALCs).
+
+    Takes point-group information, coordinates, and symmetry operations from
+    a GetCharacter instance, then calculates site SALCs and their weights.
     """
 
     def __init__(self, getc: GetCharacter):
@@ -17,11 +18,11 @@ class GetSALC:
         Parameters
         ----------
         getc : GetCharacter
-            キャラクター計算用インスタンス
+            Instance used to calculate characters.
         """
         self.getc = getc
         self.pg = point_group_map[getc.pg]
-        self.ir_ch = point_group[self.pg]  # 点群
+        self.ir_ch = point_group[self.pg]  # Point group.
         self.pos = getc.pos
         self.translate = getc.trans
         self.rot = getc.rot
@@ -30,11 +31,11 @@ class GetSALC:
 
     def _gen_site_amps(self):
         """
-        各サイト座標ごとに1成分だけ1となるアンプリチュード辞書を生成する。
+        Create an amplitude dictionary with a single unit component for each site.
         Returns
         -------
         results : list of dict
-            各サイトごとのアンプリチュード辞書リスト
+            List of amplitude dictionaries, one for each site.
         """
         results = []
         for coord in self.pos:
@@ -46,11 +47,11 @@ class GetSALC:
 
     def _search_op(self, op):
         """
-        与えられたO(3)行列opに最も近い点群操作名を検索する。
+        Find the point-group operation name that best matches the given O(3) matrix.
         Returns
         -------
         op_name : str or None
-            一致する操作名（なければNone）
+            Matching operation name, or None if no match is found.
         """
         op_name, disc = find_operation_type(op)
         op_name = output_sym_op_name(self.pg, op_name)
@@ -59,19 +60,19 @@ class GetSALC:
 
     def make_salc_site(self, sym_idx=0):
         """
-        指定した対称操作インデックスに対するSALC重みを計算する。
-        s軌道的な対称性のみ対応。
+        Calculate SALC weights for the specified symmetry-operation index.
+        Currently supports only s-orbital-like symmetry.
         Args
         -------
         sym_idx : int
-            既約表現の番号
+            Irreducible representation index.
         Returns
         -------
         weights : dict
-            各サイト座標ごとのSALC重み
+            SALC weights for each site coordinate.
         """
-        # s軌道的な対称性のみ対象
-        # より精密には軌道のgrid情報必要
+        # Currently handles only s-orbital-like symmetry.
+        # More precise handling requires orbital grid information.
         rot = self.rot
         rot_o3 = self.rot_o3
         trs = self.translate
@@ -118,12 +119,12 @@ class GetSALC:
 
     def reconst_umat(self):
         """
-        SALCから波動関数（Umat）を再構成する（未実装）。
+        Reconstruct the wavefunction (Umat) from SALCs (not implemented).
         """
         raise NotImplementedError
 
     def get_ham(self):
         """
-        SALC基底でのハミルトニアンを返す（未実装）。
+        Return the Hamiltonian in the SALC basis (not implemented).
         """
         raise NotImplementedError

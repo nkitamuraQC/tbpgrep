@@ -2,7 +2,7 @@ import re
 
 
 def output_sym_op_name(pg, sym_op_name):
-    # pg_ch_extra.pyの全点群に対応したマッピング辞書
+    # Mapping dictionary for all point clouds in `pg_ch_extra.py`
     mapping = {
         "C1": {"E": "E"},
         "Ci": {"E": "E", "i": "i"},
@@ -33,7 +33,7 @@ def output_sym_op_name(pg, sym_op_name):
         "D6h": {"E": "E", "C6": "2C6", "C3": "2C3", "C2": "C2", "C2_1": "3C2_1", "C2_2": "3C2_2", "sigmah": "sigmah", "sigmav": "3sigmav", "sigmad": "3sigmad", "S6": "2S6", "S3": "2S3", "i": "i"},
         "T": {"E": "E", "C3": "8C3", "C2": "3C2"},
         "Th": {"E": "E", "C3": "8C3", "C2": "3C2", "sigmah": "3sigmah", "S6": "8S6", "i": "i"},
-        "O": {"E": "E", "C3": "8C3", "C2_2": "6C2_2", "C4": "6C4", "C2_1": "6C2_2"},
+        "O": {"E": "E", "C3": "8C3", "C2(z)": "3C2_1", "C2_1": "3C2_1", "C2_2": "6C2_2", "C4": "6C4"},
         "Td": {"E": "E", "C3": "8C3", "sigmad": "6sigmad", "S4": "6S4", "C2": "3C2"},
         "Oh": {"E": "E", "C3": "8C3", "C2_2": "6C2", "C4": "6C4", "C2": "3C2", "i": "i", "S4": "6S4", "S6": "8S6", "sigmah": "3sigmah", "sigmad": "6sigmad", "sigmav(yz)": "3sigmah", "sigmav(xz)": "3sigmah"},
     }
